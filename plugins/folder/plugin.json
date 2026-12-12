@@ -1,0 +1,13 @@
+{
+  "schema": "lur.plugin/1",
+  "name": "folder",
+  "title": "Folder listing (example plugin)",
+  "version": "0.1.0",
+  "prefix": "folder_",
+  "main": "index.js",
+  "description": "The smallest useful plugin: list the files under --root and read a text file. It declares only read, uses no host module, and is written in ES2017, so it runs on every host (Node and the Windows Chakra host). Off unless chosen: --plugins folder.",
+  "parts": [
+    { "name": "list", "does": ["read"], "default": true, "about": "list files under the root (blocked files are counted, not named)" },
+    { "name": "read", "does": ["read"], "default": true, "about": "read one text file (UTF-8), in pieces" }
+  ]
+}

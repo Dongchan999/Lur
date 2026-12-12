@@ -1,0 +1,32 @@
+Lur
+Copyright 2026 Dongchan Shin and Lur contributors
+
+Original author: Dongchan Shin
+Lur development began on December 2, 2026 (as UACA, renamed Lur in 0.0.5).
+Derived from Urtzi MCP 0.9.4 (https://github.com/Dongchan999/Urtzi),
+whose development began on November 25, 2026.
+Built with Anthropic's Claude: the author set the principles, direction and
+priorities through discussion; much of the code was written by Claude (see
+Co-Authored-By lines in the commit history).
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes code from other projects under the MIT License, listed with their
+copyright notices in ORIGINS.md and plugins/chimera/licenses/ (the license
+texts in full):
+  Lunr 2.3.9 - Copyright (C) 2013 by Oliver Nightingale (LICENSE),
+    Copyright (C) 2020 Oliver Nightingale (lunr.js) - MIT License
+    https://registry.npmjs.org/lunr/-/lunr-2.3.9.tgz
+  fuzzaldrin 2.1.0 - Copyright (c) 2009-2011 Joshaven Potter,
+    Copyright (c) 2013 GitHub Inc. - MIT License
+    https://registry.npmjs.org/fuzzaldrin/-/fuzzaldrin-2.1.0.tgz
+Contributions are accepted under the Developer Certificate of Origin (DCO);
+see CONTRIBUTING.md.
+
+"Urtzi", "UACA" and "Lur" are the names of this project. The license does not
+grant permission to use these names for modified versions (Apache License 2.0,
+section 6).
+
+The Lur mascot artwork (the chimera mole logo, assets/lur-*.png, and the
+earlier sprout mole, assets/earlier/) is not licensed under the Apache License 2.0. Like the names, it may not be used for
+modified versions or other projects without permission from the author.

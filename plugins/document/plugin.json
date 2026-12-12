@@ -1,0 +1,24 @@
+{
+  "schema": "lur.plugin/1",
+  "name": "document",
+  "title": "Urtzi documents",
+  "version": "0.0.3",
+  "prefix": "urtzi_",
+  "hosts": ["node"],
+  "leases": ["memory.propose"],
+  "main": "index.js",
+  "parts": [
+    { "name": "read",    "does": ["read"],          "always": true,  "about": "render, query, outline, resolve and report one document" },
+    { "name": "formats", "does": [],                "always": true,  "about": "the supported HTML/CSS/SVG subset and the address form" },
+    { "name": "search",  "does": ["read"],                           "about": "find files under the root that mention every word" },
+    { "name": "sheet",   "does": ["read"],                           "about": "Excel cells with one urtzi:// address per cited cell" },
+    { "name": "web",     "does": ["read", "net"],                    "about": "read one web page (needs the person's web.fetch lease)" },
+    { "name": "extras",  "does": [],                                 "about": "card boards and two-line subtitles" },
+    { "name": "memory",  "does": ["read", "write"],                  "about": "propose, search and check notes (needs --memory)" },
+    { "name": "plan",    "does": ["read", "write"],                  "about": "propose and list schedule items (needs --memory)" }
+  ],
+  "cli": {
+    "main": "cli.js",
+    "commands": ["render", "query", "outline", "report", "resolve", "verify", "board", "memory", "plan", "search", "snapshot", "check"]
+  }
+}

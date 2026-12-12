@@ -1,0 +1,193 @@
+// Urtzi operating rules, v0: what an agent may read and do, decided by the person.
+//
+//   rules.json (next to the memory log, or given with --rules)
+//   {
+//     "schema": "urtzi.rules/1",
+//     "root": "C:\\Users\\me\\Documents",      folder the path patterns are relative to
+//     "default": "normal",                     grade of files no pattern matches
+//     "grades": [ { "path": "일기/", "grade": "sensitive" }, { "path": "**/*.key.txt", "grade": "blocked" } ],
+//     "leases": [ { "id": "l1", "action": "memory.propose", "scope": "보고서/**", "until": "2026-11-29T03:00:00.000Z",
+//                   "cleanOnly": true, "granted": "…", "note": "…" } ],
+//     "plugins": { "off": ["folder", "document.web"], "deny": ["net"] }      optional (Lur 0.0.3)
+//   }
+//
+// Grades: public < normal < sensitive < blocked. Later patterns win over earlier ones.
+//   blocked    the agent cannot read the file at all
+//   sensitive  readable; the session is marked "sensitive", notes citing it are marked,
+//              and they are left out of exported boards unless the person asks
+// Leases: a right granted by the person for one action, a path scope and a time.
+//   web.fetch is the body's own action (the one way out of this PC); plugins declare the
+//   others they use in plugin.json (the document plugin: memory.propose).
+// Plugins (optional): the person switches plugins or parts off, or denies a capability
+//   (read, write, net) to every plugin. Both take effect at the next call.
+// Only the command line (the person) writes this file; the MCP server only reads it,
+// on every call, so a grant or a revocation takes effect at once.
+//
+// createRules(host, actions) -> the functions below, bound to the host's path and files.
+// Plain ES2017, no host modules.
+'use strict';
+
+const RULES_SCHEMA = 'urtzi.rules/1';
+const GRADES = ['public', 'normal', 'sensitive', 'blocked'];
+const BASE_ACTIONS = ['web.fetch'];
+const CAPABILITIES = ['read', 'write', 'net'];
+const LABEL = { public: '공개', normal: '보통', sensitive: '민감', blocked: '차단' };
+const ACTION_NAME = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
+
+function createRules(host, extraActions) {
+  const path = host.path, fs = host.fs;
+  const ACTIONS = BASE_ACTIONS.concat((extraActions || []).filter((a) => ACTION_NAME.test(a) && BASE_ACTIONS.indexOf(a) < 0));
+function fail(msg) { const e = new Error(msg); e.usage = true; return e; }
+function rank(g) { return GRADES.indexOf(g); }
+function higher(a, b) { return rank(a) >= rank(b) ? a : b; }
+
+function empty(root) { return { schema: RULES_SCHEMA, root: root ? path.resolve(root) : null, default: 'normal', grades: [], leases: [] }; }
+
+// Require an explicit zone and verify the calendar date before Date.parse can normalize it.
+function expiryTime(value) {
+  if (typeof value !== 'string') return NaN;
+  const match = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.exec(value);
+  if (!match) return NaN;
+  const day = new Date(match[1] + 'T00:00:00Z');
+  if (!Number.isFinite(day.getTime()) || !day.toISOString().startsWith(match[1] + 'T')) return NaN;
+  return Date.parse(value);
+}
+
+function validate(r, file) {
+  const where = file ? ' in ' + file : '';
+  if (!r || typeof r !== 'object' || r.schema !== RULES_SCHEMA) throw fail('not an ' + RULES_SCHEMA + ' file' + where);
+  if (r.default != null && !GRADES.includes(r.default)) throw fail('default must be one of ' + GRADES.join(', ') + where);
+  if (!Array.isArray(r.grades) || !Array.isArray(r.leases)) throw fail('grades and leases must be arrays' + where);
+  for (const g of r.grades) if (!g || typeof g.path !== 'string' || !GRADES.includes(g.grade)) throw fail('each grade needs path and a known grade' + where);
+  if (r.requireLease != null && typeof r.requireLease !== 'boolean') throw fail('requireLease must be true or false' + where);
+  if (r.plugins != null) {
+    const pl = r.plugins;
+    if (typeof pl !== 'object' || Array.isArray(pl)) throw fail('plugins must be an object' + where);
+    if (pl.off != null && (!Array.isArray(pl.off) || pl.off.some((n) => typeof n !== 'string'))) throw fail('plugins.off must be a list of names' + where);
+    if (pl.deny != null && (!Array.isArray(pl.deny) || pl.deny.some((c) => CAPABILITIES.indexOf(c) < 0))) throw fail('plugins.deny must list capabilities: ' + CAPABILITIES.join(', ') + where);
+  }
+  for (const l of r.leases) {
+    if (!l || ACTIONS.indexOf(l.action) < 0) throw fail('each lease needs a known action (' + ACTIONS.join(', ') + ')' + where);
+    if (!Number.isFinite(expiryTime(l.until))) throw fail('until must be a valid ISO timestamp with a time zone' + where);
+  }
+  return r;
+}
+
+function read(file) {
+  if (!file || !fs.exists(file)) return null;
+  let r;
+  try { r = JSON.parse(fs.readText(file).replace(/^\uFEFF/, '')); } catch (e) { throw fail('rules file is not JSON: ' + file); }
+  validate(r, file);
+  if (!r.root) r.root = path.dirname(path.resolve(file));
+  if (!r.default) r.default = 'normal';
+  return r;
+}
+function write(file, r) {
+  validate(r, file);
+  fs.mkdirp(path.dirname(path.resolve(file)));
+  const tmp = file + '.tmp';
+  fs.writeText(tmp, JSON.stringify(r, null, 2) + '\n');
+  fs.rename(tmp, file);
+  return r;
+}
+
+// Patterns: "folder/" = everything inside; "*" = any characters except a slash;
+// "**" = any characters including slashes; otherwise the exact relative path.
+// Matching uses "/" separators and ignores letter case (Windows paths).
+function matcher(pattern) {
+  let p = String(pattern).replace(/\\/g, '/').replace(/^\.\//, '');
+  if (p.endsWith('/')) p += '**';
+  let re = '';
+  for (let i = 0; i < p.length; i++) {
+    const c = p[i];
+    if (p.startsWith('**/', i) && (i === 0 || p[i - 1] === '/')) {
+      re += '(?:[^/]+/)*';
+      i += 2;
+    } else if (p.startsWith('**', i)) {
+      re += '.*';
+      i++;
+    }
+    else if (c === '*') re += '[^/]*';
+    else if (c === '?') re += '[^/]';
+    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  }
+  return new RegExp('^' + re + '$', 'i');
+}
+function relative(r, file) {
+  const rel = path.relative(r.root, path.resolve(file));
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return null;
+  return rel.split(path.sep).join('/');
+}
+// A pattern that starts with a drive (C:\ or C:/), a UNC share (\\server) or "/" is
+// absolute and is matched against the full path; the app writes these when the person
+// grades the open file or its folder. Other patterns are relative to the rules root.
+function isAbsolutePattern(p) { return /^[A-Za-z]:[\\/]/.test(p) || /^[\\/]/.test(p); }
+function fullPath(file) { return path.resolve(file).replace(/\\/g, '/'); }
+// Files outside the rules root get the default grade unless an absolute pattern names them.
+function gradeOf(r, file) {
+  if (!r) return 'normal';
+  const rel = relative(r, file), full = fullPath(file);
+  let g = r.default || 'normal';
+  for (const rule of r.grades) {
+    const target = isAbsolutePattern(rule.path) ? full : rel;
+    if (target != null && matcher(rule.path).test(target)) g = rule.grade;
+  }
+  return g;
+}
+function inScope(r, lease, file) {
+  if (!lease.scope) return true;
+  // web.fetch scopes name sites: "ko.wikipedia.org", "*.go.kr" ("*" also covers dots here).
+  if (lease.action === 'web.fetch') return matcher(lease.scope).test(String(file).toLowerCase());
+  const rel = relative(r, file);
+  return rel != null && matcher(lease.scope).test(rel);
+}
+
+// May the agent do `action` now, for these files, in a session with this taint?
+// Returns { ok, lease } or { ok:false, reason }.
+function allow(r, action, files, taint, now) {
+  // requireLease:false (what the app writes): proposals are always allowed, because a
+  // proposed note changes nothing until the person accepts it on the research board.
+  // Reading the web always needs a lease: it is the one way out of this PC.
+  if (r.requireLease === false && action === 'memory.propose') return { ok: true, lease: null };
+  const live = activeLeases(r, now).filter((l) => l.action === action);
+  if (!live.length) return { ok: false, reason: 'no active lease for ' + action };
+  const fits = live.filter((l) => files.every((f) => inScope(r, l, f)));
+  if (!fits.length) return { ok: false, reason: 'the cited files are outside every ' + action + ' lease scope (' + live.map((l) => l.scope || '**').join(', ') + ')' };
+  const clean = fits.filter((l) => !l.cleanOnly || !taint.length);
+  if (!clean.length) return { ok: false, reason: 'the ' + action + ' lease is for clean sessions only, and this session is marked ' + taint.join(', ') };
+  return { ok: true, lease: clean[0] };
+}
+
+function parseDuration(text) {
+  const m = /^(\d{1,5})(m|h|d)$/.exec(String(text || '').trim());
+  if (!m) throw fail('--for must look like 30m, 2h or 7d');
+  return Number(m[1]) * { m: 60000, h: 3600000, d: 86400000 }[m[2]];
+}
+
+function activeLeases(r, now) {
+  const t = now ? now.getTime() : Date.now();
+  return r.leases.filter((lease) => expiryTime(lease.until) > t);
+}
+
+function summary(r, now) {
+  if (!r) return { on: false };
+  return { on: true, root: r.root, default: r.default, grades: r.grades, requireLease: r.requireLease !== false,
+    leases: activeLeases(r, now).map((l) => ({ id: l.id, action: l.action, scope: l.scope || '**', until: l.until, cleanOnly: !!l.cleanOnly, note: l.note || null })),
+    plugins: { off: (r.plugins && r.plugins.off) || [], deny: (r.plugins && r.plugins.deny) || [] } };
+}
+
+// What the person switched off: a plugin, one of its parts, or a capability for all.
+function switchedOff(r, plugin, part, does) {
+  if (!r || !r.plugins) return null;
+  const off = r.plugins.off || [], deny = r.plugins.deny || [];
+  if (off.indexOf(plugin) >= 0) return 'the person switched off the plugin ' + plugin;
+  if (off.indexOf(plugin + '.' + part) >= 0) return 'the person switched off ' + plugin + '.' + part;
+  const denied = (does || []).filter((c) => deny.indexOf(c) >= 0);
+  if (denied.length) return 'the person denies the capability ' + denied.join(', ') + ' to every plugin';
+  return null;
+}
+
+  return { RULES_SCHEMA, GRADES, ACTIONS, CAPABILITIES, LABEL, empty, read, write, validate, gradeOf, allow, higher, rank, matcher, parseDuration, summary, relative, switchedOff };
+}
+
+module.exports = { createRules, RULES_SCHEMA, GRADES, BASE_ACTIONS, CAPABILITIES, ACTION_NAME, LABEL };

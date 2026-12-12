@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lur · 근거 테스트</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f5;color:#192e2b;font:16px/1.6 "Malgun Gothic",system-ui,sans-serif}main{max-width:940px;margin:auto;padding:40px 20px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:2px solid #285c52;padding-bottom:16px}h1{font-size:28px;margin:0}h2{font-size:19px;margin:0 0 12px}section{background:white;border:1px solid #cedbd6;border-radius:12px;padding:22px;margin:18px 0}p{margin:6px 0 14px}button,input{font:inherit;border:1px solid #9ab0a8;border-radius:7px;padding:8px 13px}button{background:#fff;color:#204f46;cursor:pointer}button.primary{background:#205f52;color:white}button:disabled{opacity:.5;cursor:default}input{width:100%}label{display:block;margin:12px 0;color:#314b43}small{color:#51635d}pre,code{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 Consolas,monospace}article{border-top:1px solid #d7e0dd;padding:14px 0}dl{display:grid;grid-template-columns:85px 1fr;gap:4px 10px}dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}dt{color:#52615b}summary{cursor:pointer}#status{font-weight:bold}button:focus-visible,input:focus-visible{outline:3px solid #479c88}[hidden]{display:none!important}
+</style><main><header><h1>Lur · 근거 테스트</h1><button id="tests">전체 테스트</button></header>
+<section><h2>테스트할 문서</h2><nav><button id="pick">파일 선택</button><small id="filename">TXT 또는 XLSX · 최대 2 MB</small></nav>
+<input hidden type="file" accept=".txt,.xlsx" id="fallback">
+<div id="fields" hidden><label id="txt">찾을 구절<input id="term" placeholder="문서에 있는 구절"></label>
+<div id="xlsx" hidden><label>시트 이름<input id="sheet" placeholder="비우면 첫 번째 시트"></label><label>근거로 쓸 셀<input id="refs" value="C8, A8, C3, A1"></label></div>
+<nav><button id="capture" class="primary">현재 근거 기록</button><button id="check" disabled>수정 후 다시 확인</button></nav></div></section>
+<p id="status" role="status">문서를 선택하면 첫 화면을 미리 볼 수 있습니다.</p>
+<section id="preview" hidden><h2 id="previewTitle">문서 미리보기</h2><div id="previewBody" style="overflow:auto"></div></section>
+<section id="results" hidden><h2>근거 비교</h2><div id="rows"></div></section>
+<section id="logs" hidden><h2>전체 테스트 결과</h2><pre id="log"></pre></section>
+</main><script src="/app.js" defer></script></html>

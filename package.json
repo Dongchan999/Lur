@@ -1,0 +1,45 @@
+{
+  "name": "lur",
+  "version": "0.0.6",
+  "private": true,
+  "description": "Lur: a zero-dependency MCP frame with a guarded plugin boundary (document reading with checkable citations is the first plugin)",
+  "license": "Apache-2.0",
+  "author": "Dongchan Shin",
+  "homepage": "https://github.com/Dongchan999/Lur",
+  "repository": "github:Dongchan999/Lur",
+  "bin": {
+    "lur": "bin/lur.js",
+    "lur-cli": "bin/lur-cli.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node test/run.js",
+    "measure": "node scripts/measure.js",
+    "es2017": "node scripts/es2017.js"
+  },
+  "files": [
+    "bin/",
+    "boot/",
+    "kernel/",
+    "policy/",
+    "host/",
+    "plugins/",
+    "docs/",
+    "assets/",
+    "README.md",
+    "README.ko.md",
+    "ORIGINS.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "zero-dependency",
+    "documents",
+    "hwpx",
+    "citations"
+  ]
+}

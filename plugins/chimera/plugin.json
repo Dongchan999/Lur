@@ -1,0 +1,45 @@
+{
+  "schema": "lur.plugin/1",
+  "name": "chimera",
+  "title": "Chimera find (Lunr + Atom's fuzzaldrin)",
+  "version": "0.1.0",
+  "prefix": "chimera_",
+  "main": "index.js",
+  "description": "The first chimera: one find tool whose two hearts come from retired, once-standard MIT projects, Lunr 2.3.9 (full-text search) and fuzzaldrin 2.1.0 (Atom's fuzzy matcher). It declares only read and uses only the body's read gate. Plain ES2017, no modules but its own. Off unless chosen: --plugins chimera.",
+  "parts": [
+    {
+      "name": "find",
+      "does": [
+        "read"
+      ],
+      "default": true,
+      "about": "find files under the root by name and by content, with matching lines"
+    }
+  ],
+  "origins": [
+    {
+      "name": "Lunr",
+      "version": "2.3.9",
+      "license": "MIT",
+      "copyright": "Copyright (C) 2013 by Oliver Nightingale (LICENSE); Copyright (C) 2020 Oliver Nightingale (lunr.js banner)",
+      "source": "https://registry.npmjs.org/lunr/-/lunr-2.3.9.tgz (sha512-zTU3DaZaF3Rt9rhN3uBMGQD3dD2/vFQqnvZCDv4dl5iOzq2IZQqTxu90r4E5J+nP70J3ilqVCrbho2eWaeW8Ow==)",
+      "files": [
+        "hearts/lunr.js",
+        "test/lunr/",
+        "licenses/lunr.LICENSE"
+      ]
+    },
+    {
+      "name": "fuzzaldrin (Atom)",
+      "version": "2.1.0",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2009-2011 Joshaven Potter; Copyright (c) 2013 GitHub Inc.",
+      "source": "https://registry.npmjs.org/fuzzaldrin/-/fuzzaldrin-2.1.0.tgz (sha512-zgllBYwfHR5P3CncJiGbGVPpa3iFYW1yuPaIv8DiTVRrcg5/6uETNL5zvIoKflG1aifXVUZTlIroDehw4WygGA==)",
+      "files": [
+        "hearts/fuzzaldrin/",
+        "licenses/fuzzaldrin.LICENSE.md",
+        "test/fuzzaldrin-expected.json"
+      ]
+    }
+  ]
+}

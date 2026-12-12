@@ -1,0 +1,4 @@
+node_modules/
+*.lock
+*.snap.json
+.DS_Store
